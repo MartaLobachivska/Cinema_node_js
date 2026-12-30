@@ -64,12 +64,16 @@ export class HallsService {
       ...hall,
       seats: this.getSeats(hall),
     };
+  
   }
 
-  remove(id: string): void {
+    remove(id: string): void {
     const index = this.halls.findIndex((h) => h.id === id);
     if (index === -1) {
       throw new NotFoundException(`Hall with id "${id}" not found`);
+    }
+    if (this.showingsService.hasHall(id)) {
+      throw new ConflictException(`Hall with id "${id}" has showings`);
     }
     this.halls.splice(index, 1);
   }
