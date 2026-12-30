@@ -1,0 +1,300 @@
+### Cinema API (VS Code REST Client). Виконувати згори вниз.
+### Перед повторним прогоном перезапустіть застосунок.
+
+@host = http://localhost:3000
+@missingId = {{$guid}}
+
+############ ФІЛЬМИ ############
+
+### POST /films -> 201
+# @name film
+POST {{host}}/films
+Content-Type: application/json
+
+{ "title": "Inception", "durationMinutes": 148, "releaseYear": 2010 }
+
+###
+@filmId = {{film.response.body.id}}
+
+### POST /films: бракує поля -> 400
+POST {{host}}/films
+Content-Type: application/json
+
+{ "title": "No duration", "releaseYear": 2020 }
+
+### POST /films: неправильний тип -> 400
+POST {{host}}/films
+Content-Type: application/json
+
+{ "title": "Bad type", "durationMinutes": "148", "releaseYear": 2010 }
+
+### GET /films -> 200
+GET {{host}}/films
+
+### GET /films/:id -> 200
+GET {{host}}/films/{{filmId}}
+
+### GET /films/:id -> 404
+GET {{host}}/films/{{missingId}}
+
+### PATCH /films/:id -> 200
+PATCH {{host}}/films/{{filmId}}
+Content-Type: application/json
+
+{ "title": "Inception (IMAX)" }
+
+### PATCH /films/:id: неправильний тип -> 400
+PATCH {{host}}/films/{{filmId}}
+Content-Type: application/json
+
+{ "durationMinutes": "long" }
+
+### PATCH /films/:id -> 404
+PATCH {{host}}/films/{{missingId}}
+Content-Type: application/json
+
+{ "title": "Nobody" }
+
+############ ЗАЛИ ############
+
+### POST /halls -> 201
+# @name hall
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Red", "rows": 3, "seatsPerRow": 5 }
+
+###
+@hallId = {{hall.response.body.id}}
+
+### POST /halls: бракує поля -> 400
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Blue", "rows": 3 }
+
+### POST /halls: неправильний тип -> 400
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Blue", "rows": "3", "seatsPerRow": 5 }
+
+### POST /halls: не додатне число -> 400
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Blue", "rows": 0, "seatsPerRow": 5 }
+
+### POST /halls: не ціле число -> 400
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Blue", "rows": 3, "seatsPerRow": 2.5 }
+
+### POST /halls: назва зайнята -> 409
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Red", "rows": 2, "seatsPerRow": 2 }
+
+### GET /halls -> 200
+GET {{host}}/halls
+
+### GET /halls/:id -> 200 (15 місць)
+GET {{host}}/halls/{{hallId}}
+
+### GET /halls/:id -> 404
+GET {{host}}/halls/{{missingId}}
+
+############ СЕАНСИ ############
+
+### POST /showings -> 201
+# @name showing
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{filmId}}", "hallId": "{{hallId}}", "startsAt": "2030-01-15T18:30:00.000Z", "price": 12500 }
+
+###
+@showingId = {{showing.response.body.id}}
+
+### POST /showings: фільму немає -> 400
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{missingId}}", "hallId": "{{hallId}}", "startsAt": "2030-01-15T18:30:00.000Z", "price": 12500 }
+
+### POST /showings: залу немає -> 400
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{filmId}}", "hallId": "{{missingId}}", "startsAt": "2030-01-15T18:30:00.000Z", "price": 12500 }
+
+### POST /showings: некоректна дата -> 400
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{filmId}}", "hallId": "{{hallId}}", "startsAt": "tomorrow", "price": 12500 }
+
+### POST /showings: дата в минулому -> 400
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{filmId}}", "hallId": "{{hallId}}", "startsAt": "2020-01-01T10:00:00.000Z", "price": 12500 }
+
+### POST /showings: ціна не додатна -> 400
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{filmId}}", "hallId": "{{hallId}}", "startsAt": "2030-01-15T18:30:00.000Z", "price": 0 }
+
+### POST /showings: ціна не ціла -> 400
+POST {{host}}/showings
+Content-Type: application/json
+
+{ "filmId": "{{filmId}}", "hallId": "{{hallId}}", "startsAt": "2030-01-15T18:30:00.000Z", "price": 125.5 }
+
+### GET /showings -> 200
+GET {{host}}/showings
+
+### GET /showings з фільтрами -> 200
+GET {{host}}/showings?filmId={{filmId}}&date=2030-01-15
+
+### GET /showings: неправильний формат date -> 400
+GET {{host}}/showings?date=15.01.2030
+
+### GET /showings/:id -> 200
+GET {{host}}/showings/{{showingId}}
+
+### GET /showings/:id -> 404
+GET {{host}}/showings/{{missingId}}
+
+### GET /showings/:id/seats -> 200
+GET {{host}}/showings/{{showingId}}/seats
+
+### GET /showings/:id/seats -> 404
+GET {{host}}/showings/{{missingId}}/seats
+
+############ БРОНЮВАННЯ ############
+
+### POST /showings/:id/bookings -> 201 (totalPrice 25000)
+# @name booking
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 1, "seat": 1 }, { "row": 1, "seat": 2 } ] }
+
+###
+@bookingId = {{booking.response.body.id}}
+
+### Бронювання: сеансу немає -> 404
+POST {{host}}/showings/{{missingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 1, "seat": 1 } ] }
+
+### Бронювання: порожній масив -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [] }
+
+### Бронювання: бракує seat -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 2 } ] }
+
+### Бронювання: місце двічі -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 2, "seat": 1 }, { "row": 2, "seat": 1 } ] }
+
+### Бронювання: ряду немає в залі -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 4, "seat": 1 } ] }
+
+### Бронювання: місця немає в ряду -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 1, "seat": 6 } ] }
+
+### Бронювання: не додатне число -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 0, "seat": 1 } ] }
+
+### Бронювання: не ціле число -> 400
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 1.5, "seat": 1 } ] }
+
+### Бронювання: одне з місць зайняте -> 409
+POST {{host}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{ "seats": [ { "row": 3, "seat": 5 }, { "row": 1, "seat": 1 } ] }
+
+### Перевірка: місце (3, 5) лишилось вільним
+GET {{host}}/showings/{{showingId}}/seats
+
+### GET /bookings -> 200
+GET {{host}}/bookings
+
+### GET /showings/:id/bookings -> 200
+GET {{host}}/showings/{{showingId}}/bookings
+
+### GET /showings/:id/bookings -> 404
+GET {{host}}/showings/{{missingId}}/bookings
+
+### DELETE /bookings/:id -> 204
+DELETE {{host}}/bookings/{{bookingId}}
+
+### DELETE /bookings/:id -> 404
+DELETE {{host}}/bookings/{{missingId}}
+
+############ ВИДАЛЕННЯ ############
+
+### DELETE /films/:id з сеансом -> 409
+DELETE {{host}}/films/{{filmId}}
+
+### DELETE /halls/:id з сеансом -> 409
+DELETE {{host}}/halls/{{hallId}}
+
+### Фільм без сеансів
+# @name freeFilm
+POST {{host}}/films
+Content-Type: application/json
+
+{ "title": "Temp", "durationMinutes": 90, "releaseYear": 2000 }
+
+###
+@freeFilmId = {{freeFilm.response.body.id}}
+
+### DELETE /films/:id -> 204
+DELETE {{host}}/films/{{freeFilmId}}
+
+### DELETE /films/:id -> 404
+DELETE {{host}}/films/{{missingId}}
+
+### Зал без сеансів
+# @name freeHall
+POST {{host}}/halls
+Content-Type: application/json
+
+{ "name": "Temp", "rows": 1, "seatsPerRow": 1 }
+
+###
+@freeHallId = {{freeHall.response.body.id}}
+
+### DELETE /halls/:id -> 204
+DELETE {{host}}/halls/{{freeHallId}}
+
+### DELETE /halls/:id -> 404
+DELETE {{host}}/halls/{{missingId}}
